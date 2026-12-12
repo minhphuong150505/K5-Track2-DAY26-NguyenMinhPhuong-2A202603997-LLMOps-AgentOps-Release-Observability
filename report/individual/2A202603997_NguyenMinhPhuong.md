@@ -21,6 +21,7 @@
   - TODO 4: trace `hello-agent-request`, tags `["google-adk", "cookbook"]`, metadata `{"example": "named-trace"}`.
   - TODO 5: `researcher.output_key = "research_findings"`, `writer` dùng placeholder `{research_findings}`; pipeline `START -> researcher -> writer`.
   - TODO 6: `Langfuse.create_trace_id()`; TODO 7: `create_score(name="user-feedback", value=1, data_type="NUMERIC", comment="The answer was helpful.")` gắn vào trace id đã tạo trước.
+- Ảnh: `submission/evidence/cp1-ex1-tool.png`, `cp1-ex2-named.png`, `cp1-ex3-pipeline.png`, `cp1-ex4-score.png`.
 - Kết quả chạy (`submission/evidence/cp1-run.log`): script chạy hết, in `Scored trace_id: a15261c05c271d2f8417df0d6ab37319`.
   - Example 1 `59ce2e736734abceb86b84f38512c1fa`: span tool `say_hello` (TOOL) dưới `agent_run [hello_agent]`, output "Hello Langfuse 👋".
   - Example 2 `d804351889b7bcffc1c93f805cf7a3a5`: trace tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace`.
@@ -38,6 +39,7 @@
   - **T053** (chờ quá hạn 8 ngày): v1 trả `priority: "P2"` → sai; v2 trả `P1` → đúng.
   - **T033** (điện thoại bị ướt hỏng mạch, giá trị cao): v1 `P3`, `escalate: false` → sai cả hai.
   - **T001 / T054**: v1 `escalate: true` cho ticket P2 thông thường → sai; v2 `escalate: false` → đúng.
+  - Ảnh lọc theo version: `submission/evidence/cp2-filter-v1.png` (filter `version:v1-417e8368`, 20 trace); ảnh trace T003 v1: `submission/evidence/cp2-v1-T003.png` (output `priority: P3`, `field_accuracy: 0.67`).
   - Trace (lọc version `v1-417e8368`): T003 `6c8787c7ba0b61be2b8712305fd8a01e`, T053 `caf000ee37fd3b7f8e72eb56282e2bd3`, T033 `b9edbbf21f217cff355230f8657bc342`, T001 `d983af33f4e5c9c798e596af7e79ad33`, T054 `c0d2cfe7bba33414c25a0031c522f0a1`.
 - Khi sửa `v1.yaml` sau khi đăng ký (thử đổi temperature 0.2→0.3, log `submission/evidence/cp2-tamper-v1.txt`): CLI từ chối: "File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:f749318531a3be89 khác sha256:417e8368e80dc27a trong registry. Version là bất biến". Đã hoàn tác (git diff trống). Đúng như vậy vì version phải bất biến: nếu sửa được thì "v1" không còn chỉ một hành vi duy nhất, baseline và rollback về v1 mất ý nghĩa. Muốn đổi thì tạo bundle mới; nhãn `production` mới là thứ di động.
 
@@ -68,7 +70,7 @@
 - Release `paused`: `release --candidate release/bundles/v2.yaml --judge-timeout 0.3` → release **rel-2253826338**, judge chỉ chấm 12/20 (coverage 60% < 0.9) → INCONCLUSIVE → **PAUSED**, production vẫn v1 (`submission/evidence/cp4-release-paused.txt`).
 - Release `promoted`: `release --candidate release/bundles/v2.yaml` → release **rel-dcb4d1114b**, gate PASS → **PROMOTED**, production v2 (`submission/evidence/cp4-release-promoted.txt`).
 - PR: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability/pull/1 (đã merge). Workflow `eval-gate` chạy **xanh** trên nhánh PR: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability/actions/runs/48945721070. Trigger `pull_request` không chạy trên repo fork này nên workflow được chạy bằng `workflow_dispatch` với `candidate=release/bundles/v2.yaml` trên cùng nhánh (xem mục 8). Log: `submission/evidence/cp4-github-actions-eval-gate-v2.log`. Ảnh: `submission/evidence/cp4-pr-green.png` (run eval-gate #1 Success), `submission/evidence/cp4-pr1-page.png` (PR #1 đã merge). Lưu ý: lúc CI chạy, `registry.json` trên nhánh PR đã có production = v2 (vì đã promote local trước khi CI kịp chạy), nên CI so v2 với chính nó (score_drop 0.0). Phép so v1 → v2 đầy đủ nằm ở `ci`/`release` local (score_drop −0.2333, PASS).
-- So sánh v1/v2 trên cùng ticket: T003 v1 `P3` (sai) → v2 `P1` (đúng); T001 v1 `escalate: true` (sai) → v2 `false` (đúng). Trace v1/v2: T003 `6c8787c7ba0b61be2b8712305fd8a01e` / `a384608b5a4787b15f91685ced1b697d`; T053 `caf000ee37fd3b7f8e72eb56282e2bd3` / `ea8f0768efcc85ec53f586794f7b4a68`; T001 `d983af33f4e5c9c798e596af7e79ad33` / `70824f67ed5e6b110651ce63d2521510`.
+- So sánh v1/v2 trên cùng ticket: T003 v1 `P3` (sai) → v2 `P1` (đúng); T001 v1 `escalate: true` (sai) → v2 `false` (đúng). Ảnh: `cp2-v1-T003.png` (v1, P3) và `cp4-v2-T003.png` (v2, P1, `field_accuracy: 1.00`). Trace v1/v2: T003 `6c8787c7ba0b61be2b8712305fd8a01e` / `a384608b5a4787b15f91685ced1b697d`; T053 `caf000ee37fd3b7f8e72eb56282e2bd3` / `ea8f0768efcc85ec53f586794f7b4a68`; T001 `d983af33f4e5c9c798e596af7e79ad33` / `70824f67ed5e6b110651ce63d2521510`.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -80,7 +82,7 @@
   - 07:23:12: `rel-11ff400d89`: **rolled-back** về v2, ticket INC-2612.
 - **Thay đổi trong hotfix** (`submission/evidence/cp5-diff-v2-v3.txt`): chỉ trường pinned `params` đổi: `max_tokens: 256 → 40`.
 - **Nguyên nhân gốc**: JSON output của trợ lý (category, priority, escalate, summary ~70 ký tự) cần khoảng 60–70 token; giới hạn 40 token cắt output giữa chừng → `finish_reason = "length"` → JSON không parse được → mọi field bị chấm sai. Bằng chứng từ output từng ticket trong `eval-v3-hotfix-47e009e3.json`:
-  - **T003** (trace `62ec86d8899ea4cade851326c97b23d1`, version `v3-47e009e3`, generation level WARNING): `finish_reason: "length"`, output `{"category": "giao_tre", "priority": "P1", "escalate": true, "summary": "[giao_tre/P1] Đơn LX571497 của tôi đặt giao tới` (thiếu `"}`).
+  - **T003** (trace `62ec86d8899ea4cade851326c97b23d1`, version `v3-47e009e3`, generation level WARNING; ảnh `submission/evidence/cp5-v3-T003.png` hiện cảnh báo "JSON không hợp lệ (finish_reason=length)"): `finish_reason: "length"`, output `{"category": "giao_tre", "priority": "P1", "escalate": true, "summary": "[giao_tre/P1] Đơn LX571497 của tôi đặt giao tới` (thiếu `"}`).
   - **T045** (trace `615c59400a5c9a875cb2934dde51e027`): `finish_reason: "length"`, output `…"summary": "[hang_hong/P1] Đơn LX350930: laptop giao tới b` (bị cắt).
   - Check gate hỏng (`rel-07b968b64a-gate.json`): **json_valid_rate 0.00 < 0.95** và **score_drop 0.9167 > 0.02**. Các check còn lại "đẹp hơn": p95 ratio 0.89, cost ratio 0.86. Đây chính là lý do hotfix trông giống một tối ưu chi phí hợp lý.
 - **Nếu policy chỉ có ngưỡng tuyệt đối**: lỗi **này vẫn bị bắt**, vì check tuyệt đối json_valid_rate 0.00 < 0.95 hỏng nặng. Nhưng đó là may mắn của loại lỗi: lỗi temperature ở CP3 (`scratch/v1-temp.yaml`, json_valid 0.95 vẫn đạt, score tụt 11.7 điểm) thì **không bị bắt** nếu chỉ có ngưỡng tuyệt đối. Một hotfix cắt max_tokens nhẹ hơn (vẫn đủ cho JSON nhưng làm tụt chất lượng) cũng sẽ lọt qua.
