@@ -1,0 +1,25 @@
+{
+  "trace_id": "d804351889b7bcffc1c93f805cf7a3a5",
+  "root_observation": "invocation [hello_app]",
+  "observations": [
+    "agent_run [hello_agent]",
+    "call_llm",
+    "invocation [hello_app]",
+    "say_hello"
+  ],
+  "langfuse_trace_attributes": {
+    "attributes.session.id": "demo-session-2",
+    "attributes.user.id": "2A202603997",
+    "attributes.langfuse.trace.name": "hello-agent-request",
+    "attributes.langfuse.trace.tags": [
+      "google-adk",
+      "cookbook"
+    ]
+  },
+  "metadata_hits": {
+    "call_llm :: example": "named-trace",
+    "say_hello :: example": "named-trace",
+    "agent_run [hello_agent] :: example": "named-trace",
+    "invocation [hello_app] :: example": "named-trace"
+  }
+}
