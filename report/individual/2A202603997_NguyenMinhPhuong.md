@@ -6,7 +6,7 @@
 
 - Họ tên: Nguyễn Minh Phương
 - MSSV (trùng `student.yaml`): 2A202603997
-- Email: (điền khi nộp LMS)
+- Email: phuongnm150505@gmail.com
 - Link repository: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability
 - Dataset version: `ds-3f0d0f5099` (bộ thường, 20 ticket) · `ds-8f5532b8bf` (bộ cao điểm)
 - Hệ điều hành / Python: Linux 6.17 / Python 3.11.15
