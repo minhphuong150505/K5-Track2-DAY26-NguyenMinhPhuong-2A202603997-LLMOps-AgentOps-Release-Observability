@@ -1,0 +1,18 @@
+GitHub Actions eval-gate (workflow_dispatch trên nhánh PR #2 cp5-v3-hotfix)
+Run: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability/actions/runs/48946632690 — conclusion: failure
+
+##[group]gate release/bundles/v3-hotfix.yaml
+baseline  v2 sha256:182cd7e704cdd9dd
+  n=20 (chấm 20, coverage 100.0%) | score 91.7% [cat 95.0%, pri 90.0%, esc 90.0%] | json_valid 95.0% | tool_err 0.0% | p95 1152 ms | cost/item $0.000096
+candidate v3-hotfix.yaml sha256:47e009e3ee2e2498
+  n=20 (chấm 20, coverage 100.0%) | score 0.0% [cat 0.0%, pri 0.0%, esc 0.0%] | json_valid 0.0% | tool_err 0.0% | p95 1026 ms | cost/item $0.000083
+
+GATE (gate-v1): FAIL
+  [X  ] json_valid_rate          0.0000 >= 0.95
+  [OK ] tool_error_rate          0.0000 <= 0.05
+  [X  ] score_drop               0.9167 <= 0.02
+  [OK ] p95_latency_ratio        0.8907 <= 1.3
+  [OK ] cost_ratio               0.8646 <= 2.0
+  - json_valid_rate không đạt (0.0000 không thỏa >= 0.95)
+  - score_drop không đạt (0.9167 không thỏa <= 0.02)
+##[endgroup]

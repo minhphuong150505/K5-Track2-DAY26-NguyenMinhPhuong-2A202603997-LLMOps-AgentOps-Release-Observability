@@ -1,0 +1,3 @@
+$ python src/run.py rollback --to-version 2 --reason "v3-hotfix max_tokens=40 cat JSON, json_valid 0%, score 0%" --ticket INC-2612
+Đã rollback: production -> v2 (release rel-11ff400d89)
+rollback wall time: .141933457 s

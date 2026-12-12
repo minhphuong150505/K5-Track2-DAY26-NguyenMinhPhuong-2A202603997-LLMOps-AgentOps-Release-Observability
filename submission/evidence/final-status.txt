@@ -1,0 +1,12 @@
+$ python src/run.py status
+production -> v2 sha256:182cd7e704cdd9dd (release/bundles/v2.yaml)
+  v1 sha256:417e8368e80dc27a logix-mini release/bundles/v1.yaml | v1 baseline production
+  v2 sha256:182cd7e704cdd9dd logix-mini release/bundles/v2.yaml | Bo sung luat P1/P2/P3, tieu chi escalate va vi du de cai thien priority_acc va escalate_acc <- production
+  v3 sha256:47e009e3ee2e2498 logix-mini release/bundles/v3-hotfix.yaml | Giảm chi phí output token theo yêu cầu tài chính
+
+Audit gần nhất:
+  2026-12-12T07:09:41+00:00 rel-2253826338 INCONCLUSIVE paused             v2 -> production v1
+  2026-12-12T07:09:41+00:00 rel-dcb4d1114b PASS         promoted           v2 -> production v2
+  2026-12-12T07:23:07+00:00 rel-07b968b64a FAIL         blocked            v3 -> production v2
+  2026-12-12T07:23:07+00:00 rel-0439d20725 FAIL         override-promoted  v3 -> production v3
+  2026-12-12T07:23:12+00:00 rel-11ff400d89 ROLLBACK     rolled-back        v2 -> production v2

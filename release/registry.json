@@ -18,6 +18,15 @@
       "commit_message": "Bo sung luat P1/P2/P3, tieu chi escalate va vi du de cai thien priority_acc va escalate_acc",
       "created_at": "2026-12-12T07:09:41+00:00",
       "langfuse_version": null
+    },
+    {
+      "version": 3,
+      "digest": "sha256:47e009e3ee2e2498",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-mini",
+      "commit_message": "Giảm chi phí output token theo yêu cầu tài chính",
+      "created_at": "2026-12-12T07:23:07+00:00",
+      "langfuse_version": null
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T07:09:41+00:00",
       "reason": "release rel-dcb4d1114b: PASS"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T07:23:07+00:00",
+      "reason": "override emergency-promotion-v1 (INC-2612): Sales yeu cau len ngay toi nay de giam chi phi output token"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T07:23:12+00:00",
+      "reason": "rollback: v3-hotfix max_tokens=40 cat JSON, json_valid 0%, score 0% (INC-2612)"
     }
   ]
 }
