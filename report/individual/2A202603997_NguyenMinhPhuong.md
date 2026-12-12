@@ -11,7 +11,7 @@
 - Dataset version: `ds-3f0d0f5099` (bộ thường, 20 ticket) · `ds-8f5532b8bf` (bộ cao điểm)
 - Hệ điều hành / Python: Linux 6.17 / Python 3.11.15
 
-> **Lưu ý về trace:** máy chạy lab chưa có file `.env` (thiếu key Langfuse và Gemini), nên CLI tự tắt tracer (`[trace] Chưa có key Langfuse trong .env -> chạy không gửi trace.`); các report có `"traced": false`, `trace_id: null`. Theo `RULES.md` mục "Lỗi kỹ thuật", CP2–CP5 vẫn chạy offline đầy đủ; bằng chứng thay cho trace là **output từng ticket** trong report JSON (trường `items[].output`, `finish_reason`, `correct`), có thể chạy lại deterministic. Khi có key, chạy lại các lệnh `eval` tương ứng để bổ sung trace id.
+> **Trace:** Langfuse Cloud (US). Bảng đầy đủ trace id ở `submission/evidence/trace-ids.md`. Các report `release`/`gate` của CP3–CP5 được chạy lúc chưa có `.env` nên có `traced: false`. Sau khi có key, tôi chạy lại `eval` **có trace** cho v1, v2, v3-hotfix (`submission/reports/eval-{v1,v2,v3-hotfix}-traced.json`). Metric khớp 100% với report cũ (mock deterministic), mỗi item có `trace_id`, version `v1-417e8368` / `v2-182cd7e7` / `v3-47e009e3`.
 
 ## 2. CP1 — Trace agent ADK
 
@@ -21,7 +21,11 @@
   - TODO 4: trace `hello-agent-request`, tags `["google-adk", "cookbook"]`, metadata `{"example": "named-trace"}`.
   - TODO 5: `researcher.output_key = "research_findings"`, `writer` dùng placeholder `{research_findings}`; pipeline `START -> researcher -> writer`.
   - TODO 6: `Langfuse.create_trace_id()`; TODO 7: `create_score(name="user-feedback", value=1, data_type="NUMERIC", comment="The answer was helpful.")` gắn vào trace id đã tạo trước.
-- Trace id/ảnh: chưa chạy được vì thiếu `GOOGLE_API_KEY` và key Langfuse trong `.env` (xem mục 8).
+- Kết quả chạy (`submission/evidence/cp1-run.log`): script chạy hết, in `Scored trace_id: a15261c05c271d2f8417df0d6ab37319`.
+  - Example 1 `59ce2e736734abceb86b84f38512c1fa`: span tool `say_hello` (TOOL) dưới `agent_run [hello_agent]`, output "Hello Langfuse 👋".
+  - Example 2 `d804351889b7bcffc1c93f805cf7a3a5`: trace tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `example = named-trace`.
+  - Example 3 `72989b862f4cc09ec54608eed375ed90`: `invoke_workflow research_pipeline` → `agent_run [researcher]` → `agent_run [writer]`, tổng 1151 token; writer tóm tắt đúng 2 ý researcher tìm được về Langfuse.
+  - Example 4 `a15261c05c271d2f8417df0d6ab37319`: trace `adk-request` có score `user-feedback` = 1 (NUMERIC, "The answer was helpful.").
 - Vì sao Example 2 phải dùng `run_async()`: `propagate_attributes(...)` đặt tên/tag/metadata vào **context OTel hiện tại** (contextvars). `run_async()` chạy agent trong cùng event loop và cùng context nên span của ADK kế thừa các attribute đó. `run()` (bản sync) chạy agent trong một thread/event loop mới, context không được truyền sang, nên span sinh ra không có tên trace/tag/metadata.
 
 ## 3. CP2 — Release unit và baseline
@@ -34,7 +38,7 @@
   - **T053** (chờ quá hạn 8 ngày): v1 trả `priority: "P2"` → sai; v2 trả `P1` → đúng.
   - **T033** (điện thoại bị ướt hỏng mạch, giá trị cao): v1 `P3`, `escalate: false` → sai cả hai.
   - **T001 / T054**: v1 `escalate: true` cho ticket P2 thông thường → sai; v2 `escalate: false` → đúng.
-  - (Trace id: không có vì chạy offline; xem lưu ý ở mục 1.)
+  - Trace (lọc version `v1-417e8368`): T003 `6c8787c7ba0b61be2b8712305fd8a01e`, T053 `caf000ee37fd3b7f8e72eb56282e2bd3`, T033 `b9edbbf21f217cff355230f8657bc342`, T001 `d983af33f4e5c9c798e596af7e79ad33`, T054 `c0d2cfe7bba33414c25a0031c522f0a1`.
 - Khi sửa `v1.yaml` sau khi đăng ký (thử đổi temperature 0.2→0.3, log `submission/evidence/cp2-tamper-v1.txt`): CLI từ chối: "File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:f749318531a3be89 khác sha256:417e8368e80dc27a trong registry. Version là bất biến". Đã hoàn tác (git diff trống). Đúng như vậy vì version phải bất biến: nếu sửa được thì "v1" không còn chỉ một hành vi duy nhất, baseline và rollback về v1 mất ý nghĩa. Muốn đổi thì tạo bundle mới; nhãn `production` mới là thứ di động.
 
 ## 4. CP3 — Eval gate
@@ -64,7 +68,7 @@
 - Release `paused`: `release --candidate release/bundles/v2.yaml --judge-timeout 0.3` → release **rel-2253826338**, judge chỉ chấm 12/20 (coverage 60% < 0.9) → INCONCLUSIVE → **PAUSED**, production vẫn v1 (`submission/evidence/cp4-release-paused.txt`).
 - Release `promoted`: `release --candidate release/bundles/v2.yaml` → release **rel-dcb4d1114b**, gate PASS → **PROMOTED**, production v2 (`submission/evidence/cp4-release-promoted.txt`).
 - PR: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability/pull/1 (đã merge). Workflow `eval-gate` chạy **xanh** trên nhánh PR: https://github.com/minhphuong150505/K5-Track2-DAY26-NguyenMinhPhuong-2A202603997-LLMOps-AgentOps-Release-Observability/actions/runs/48945721070. Trigger `pull_request` không chạy trên repo fork này nên workflow được chạy bằng `workflow_dispatch` với `candidate=release/bundles/v2.yaml` trên cùng nhánh (xem mục 8). Log: `submission/evidence/cp4-github-actions-eval-gate-v2.log`. Lưu ý: lúc CI chạy, `registry.json` trên nhánh PR đã có production = v2 (vì đã promote local trước khi CI kịp chạy), nên CI so v2 với chính nó (score_drop 0.0). Phép so v1 → v2 đầy đủ nằm ở `ci`/`release` local (score_drop −0.2333, PASS).
-- So sánh v1/v2 trên cùng ticket: T003 v1 `P3` (sai) → v2 `P1` (đúng); T001 v1 `escalate: true` (sai) → v2 `false` (đúng). Không có trace id vì chạy offline.
+- So sánh v1/v2 trên cùng ticket: T003 v1 `P3` (sai) → v2 `P1` (đúng); T001 v1 `escalate: true` (sai) → v2 `false` (đúng). Trace v1/v2: T003 `6c8787c7ba0b61be2b8712305fd8a01e` / `a384608b5a4787b15f91685ced1b697d`; T053 `caf000ee37fd3b7f8e72eb56282e2bd3` / `ea8f0768efcc85ec53f586794f7b4a68`; T001 `d983af33f4e5c9c798e596af7e79ad33` / `70824f67ed5e6b110651ce63d2521510`.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -76,8 +80,8 @@
   - 07:23:12: `rel-11ff400d89`: **rolled-back** về v2, ticket INC-2612.
 - **Thay đổi trong hotfix** (`submission/evidence/cp5-diff-v2-v3.txt`): chỉ trường pinned `params` đổi: `max_tokens: 256 → 40`.
 - **Nguyên nhân gốc**: JSON output của trợ lý (category, priority, escalate, summary ~70 ký tự) cần khoảng 60–70 token; giới hạn 40 token cắt output giữa chừng → `finish_reason = "length"` → JSON không parse được → mọi field bị chấm sai. Bằng chứng từ output từng ticket trong `eval-v3-hotfix-47e009e3.json`:
-  - **T003**: `finish_reason: "length"`, output `{"category": "giao_tre", "priority": "P1", "escalate": true, "summary": "[giao_tre/P1] Đơn LX571497 của tôi đặt giao tới` (thiếu `"}`).
-  - **T045**: `finish_reason: "length"`, output `…"summary": "[hang_hong/P1] Đơn LX350930: laptop giao tới b` (bị cắt).
+  - **T003** (trace `62ec86d8899ea4cade851326c97b23d1`, version `v3-47e009e3`, generation level WARNING): `finish_reason: "length"`, output `{"category": "giao_tre", "priority": "P1", "escalate": true, "summary": "[giao_tre/P1] Đơn LX571497 của tôi đặt giao tới` (thiếu `"}`).
+  - **T045** (trace `615c59400a5c9a875cb2934dde51e027`): `finish_reason: "length"`, output `…"summary": "[hang_hong/P1] Đơn LX350930: laptop giao tới b` (bị cắt).
   - Check gate hỏng (`rel-07b968b64a-gate.json`): **json_valid_rate 0.00 < 0.95** và **score_drop 0.9167 > 0.02**. Các check còn lại "đẹp hơn": p95 ratio 0.89, cost ratio 0.86. Đây chính là lý do hotfix trông giống một tối ưu chi phí hợp lý.
 - **Nếu policy chỉ có ngưỡng tuyệt đối**: lỗi **này vẫn bị bắt**, vì check tuyệt đối json_valid_rate 0.00 < 0.95 hỏng nặng. Nhưng đó là may mắn của loại lỗi: lỗi temperature ở CP3 (`scratch/v1-temp.yaml`, json_valid 0.95 vẫn đạt, score tụt 11.7 điểm) thì **không bị bắt** nếu chỉ có ngưỡng tuyệt đối. Một hotfix cắt max_tokens nhẹ hơn (vẫn đủ cho JSON nhưng làm tụt chất lượng) cũng sẽ lọt qua.
 - **Override:** name `emergency-promotion-v1`, reason "Sales yeu cau len ngay toi nay de giam chi phi output token", ticket INC-2612. Kiểm soát: chỉ cho override có tên trong `allowed_overrides`; bắt buộc reason + ticket (code `decide_and_record` raise `ValueError` nếu thiếu); ghi audit kèm digest; nên thêm người duyệt thứ hai (không phải người tạo hotfix), tự động hết hạn / bắt buộc eval production ngay sau override, và báo động khi production đang chạy bản override.
@@ -96,13 +100,16 @@
 
 ## 8. Khó khăn và cách xử lý
 
-- **Thiếu `.env`** (key Langfuse, Gemini) trên máy chạy: CLI in `[trace] Chưa có key Langfuse trong .env -> chạy không gửi trace.`; CP1 không chạy được. Đã chạy CP2–CP5 offline theo RULES và dùng output từng ticket trong report làm bằng chứng. Việc cần làm tiếp: tạo `.env`, chạy `python src/part1_adk_tracing.py` và các lệnh `eval` để bổ sung trace id và ảnh.
+- **Ban đầu thiếu `.env`**: CLI in `[trace] Chưa có key Langfuse trong .env -> chạy không gửi trace.`; CP2–CP5 chạy offline trước, sau đó chạy lại `eval` có trace (metric khớp).
+- **`.env` có 2 dòng `LANGFUSE_BASE_URL`** (US rồi EU mặc định): python-dotenv lấy dòng sau (EU) nên auth lỗi 401. Kiểm tra key: US → 200, EU → 401; xóa dòng EU.
+- **CP1 lỗi 403 `BILLING_DISABLED` trên `aiplatform.googleapis.com`**: shell có sẵn `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT` của một project khác, nên ADK gọi Vertex AI thay vì Gemini API. Chạy lại với các biến này unset (`env -u ...`) → thành công. Hai trace lỗi lúc 09:35:16 và 09:35:31 UTC trên Langfuse là của các lần chạy hỏng này.
+- `gemini-2.5-flash` trả 404 ("no longer available to new users"), nên giữ `GEMINI_MODEL=gemini-3.5-flash`.
 - **Workflow `pull_request` không kích hoạt** trên repo fork (Actions đã bật qua API, nhưng đóng/mở lại PR hay push commit mới đều không tạo run). Đã chạy `eval-gate` bằng `workflow_dispatch` trên đúng nhánh PR với input `candidate`: run 48945721070 (v2, xanh) và 48946632690 (v3-hotfix, đỏ).
 - Lỗi khi thử sửa `v1.yaml`: đúng thiết kế (digest mismatch), đã hoàn tác.
 
 ## 9. Tự đánh giá
 
-- Tự chấm: C1 4/10 (code xong, thiếu trace/ảnh do không có key), C2 12/15, C3 25/25, C4 17/20, C5 18/20, C6 7/10; bonus B1 5, B2 5.
+- Tự chấm: C1 9/10, C2 14/15, C3 25/25, C4 18/20, C5 19/20, C6 8/10 (ảnh chụp Langfuse/PR bổ sung trong `submission/evidence/`); bonus B1 5, B2 5.
 - Học được nhiều nhất: một hotfix "giảm chi phí" có thể làm metric cost/latency đẹp hơn trong khi chất lượng về 0. Vì vậy gate phải so nhiều chiều với baseline, và rollback bằng dời nhãn chỉ mất dưới 1 giây khi version bất biến.
 
 ## 10. Tài liệu tham khảo

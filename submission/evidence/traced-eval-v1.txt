@@ -1,0 +1,4 @@
+$ python src/run.py eval --bundle release/bundles/v1.yaml --out submission/reports/eval-v1-traced.json
+v1.yaml [sha256:417e8368e80dc27a] dataset ds-3f0d0f5099
+  n=20 (chấm 20, coverage 100.0%) | score 68.3% [cat 85.0%, pri 60.0%, esc 60.0%] | json_valid 95.0% | tool_err 0.0% | p95 1071 ms | cost/item $0.000065
+  report: submission/reports/eval-v1-traced.json

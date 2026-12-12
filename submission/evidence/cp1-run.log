@@ -1,0 +1,19 @@
+$ python src/part1_adk_tracing.py   (chạy với GOOGLE_GENAI_USE_VERTEXAI/GOOGLE_CLOUD_* unset)
+Langfuse client is authenticated and ready!
+
+=== Part 1: Google ADK + Langfuse ===
+
+--- Example 1: Hello world agent with a tool call ---
+Hello Langfuse 👋
+
+--- Example 2: Named and filterable traces ---
+Hello Langfuse 👋
+
+--- Example 3: Multi-agent pipeline with Workflow ---
+[researcher] * Langfuse is an open-source LLM engineering platform that provides observability, prompt management, tracing, and evaluation tools for AI applications.
+* It integrates seamlessly with popular AI frameworks and SDKs, including LangChain, LlamaIndex, LiteLLM, and OpenAI.
+[writer] Langfuse is a friendly open-source platform that helps you easily monitor, manage, and evaluate your AI applications by integrating seamlessly with popular frameworks like LangChain, LlamaIndex, and OpenAI.
+
+--- Example 4: Score traces with user feedback ---
+Hello Langfuse 👋
+Scored trace_id: a15261c05c271d2f8417df0d6ab37319
